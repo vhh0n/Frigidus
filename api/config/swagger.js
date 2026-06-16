@@ -64,6 +64,7 @@ const documentacao = {
                         }
                     }
                 },
+                
                 404: {
                     description: "Nenhum usuário encontrado",
                     content: {
