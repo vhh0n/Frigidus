@@ -7,6 +7,7 @@ import rotasUsuarios from './src/routes/rotasUsuarios.js';
 import rotasFiltros from './src/routes/rotasFiltros.js';
 import swaggerUi from 'swagger-ui-express';
 import documentacao from './config/swagger.js';
+import { autenticarToken } from './src/middleware/autenticacao.js';
 
 const app = express();
 

@@ -1,13 +1,17 @@
 import { Router } from "express";
 import { BD } from "../../db.js";
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import { autenticarToken } from "../middleware/autenticacao.js";
 
+const SECRET_KEY = 'sua_chave_secreta';
 const router = Router();
 
 
 // =====================================
 // 🔎 FILTRO DINÂMICO DE LEITURAS
 // =====================================
-router.get('/leituras/filtro', async (req, res) => {
+router.get('/leituras/filtro', autenticarToken, async (req, res) => {
     const {
         id_ambiente,
         data_inicio,
@@ -88,7 +92,7 @@ router.get('/leituras/filtro', async (req, res) => {
 // =====================================
 // 📊 MÉDIA POR AMBIENTE
 // =====================================
-router.get('/leituras/media', async (req, res) => {
+router.get('/leituras/media', autenticarToken, async (req, res) => {
     try {
         const sql = `
             SELECT 
@@ -117,7 +121,7 @@ router.get('/leituras/media', async (req, res) => {
 // =====================================
 // 📈 ÚLTIMAS LEITURAS (DASHBOARD)
 // =====================================
-router.get('/leituras/recentes', async (req, res) => {
+router.get('/leituras/recentes', autenticarToken, async (req, res) => {
     try {
         const sql = `
             SELECT *

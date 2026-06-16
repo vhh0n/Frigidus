@@ -1,14 +1,12 @@
 import { Router } from "express";
 import { BD } from "../../db.js";
-import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import { autenticarToken } from "../middleware/autenticacao.js";
-
 
 const router = Router();
 
-// Listar todas as leituras
-router.get('/leituras',  async (req, res) => {
+
+// 🟢 LISTAR TODAS AS LEITURAS
+router.get('/leituras', autenticarToken, async (req, res) => {
     try {
         const comando = `
             SELECT * FROM leituras
@@ -17,51 +15,93 @@ router.get('/leituras',  async (req, res) => {
 
         const leituras = await BD.query(comando);
 
+        if (leituras.rows.length === 0) {
+            return res.status(404).json({
+                message: 'Nenhuma leitura encontrada'
+            });
+        }
+
         return res.status(200).json(leituras.rows);
+
     } catch (error) {
-        console.error('Erro ao listar leituras:', error.message);
-        return res.status(500).json({ error: 'Erro ao listar leituras' });
+        console.error('Erro ao listar leituras:', error);
+        return res.status(500).json({
+            message: 'Erro interno do servidor'
+        });
     }
 });
 
-// Buscar uma leituras por ID
-router.get('/leituras/:id_leitura', async (req, res) => {
+
+// 🟢 BUSCAR LEITURA POR ID
+router.get('/leituras/:id_leitura', autenticarToken, async (req, res) => {
     const { id_leitura } = req.params;
 
     try {
-        const comando = `
-            SELECT * FROM leituras
-            WHERE id_leitura = $1
-        `;
-
-        const resultado = await BD.query(comando, [id_leitura]);
+        const resultado = await BD.query(
+            `SELECT * FROM leituras WHERE id_leitura = $1`,
+            [id_leitura]
+        );
 
         if (resultado.rows.length === 0) {
-            return res.status(404).json({ message: 'Leitura não encontrada' });
+            return res.status(404).json({
+                message: 'Leitura não encontrada'
+            });
         }
 
         return res.status(200).json(resultado.rows[0]);
+
     } catch (error) {
-        console.error('Erro ao buscar leituras:', error.message);
-        return res.status(500).json({ error: 'Erro ao buscar leituras' });
+        console.error('Erro ao buscar leitura:', error);
+        return res.status(500).json({
+            message: 'Erro interno do servidor'
+        });
     }
 });
 
-// Cadastrar nova leituras
-router.post('/leituras', async (req, res) => {
+
+// 🟢 CADASTRAR LEITURA
+// 🟢 CADASTRAR LEITURA
+router.post('/leituras', autenticarToken, async (req, res) => {
     const { id_ambiente, temperatura, umidade } = req.body;
 
+    const camposFaltando = [];
+
+    if (id_ambiente === undefined) camposFaltando.push("id_ambiente");
+    if (temperatura === undefined) camposFaltando.push("temperatura");
+    if (umidade === undefined) camposFaltando.push("umidade");
+
+    if (camposFaltando.length > 0) {
+        return res.status(400).json({
+            message: "Campos obrigatórios faltando",
+            fields: camposFaltando
+        });
+    }
+
     try {
-        const comando = `
-            INSERT INTO leituras
+
+        // 🔥 Verifica se o ambiente existe
+        const ambiente = await BD.query(
+            'SELECT id_ambiente FROM ambientes WHERE id_ambiente = $1',
+            [id_ambiente]
+        );
+
+        if (ambiente.rows.length === 0) {
+            return res.status(404).json({
+                message: 'Ambiente não encontrado'
+            });
+        }
+
+        const resultado = await BD.query(
+            `INSERT INTO leituras
             (id_ambiente, temperatura, umidade)
             VALUES ($1, $2, $3)
-            RETURNING *
-        `;
-
-        const valores = [id_ambiente, temperatura, umidade];
-
-        const resultado = await BD.query(comando, valores);
+            RETURNING *`,
+            [
+                id_ambiente,
+                temperatura,
+                umidade
+            ]
+        );
 
         return res.status(201).json({
             message: 'Leitura cadastrada com sucesso',
@@ -69,13 +109,17 @@ router.post('/leituras', async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Erro ao cadastrar leitura:', error.message);
-        return res.status(500).json({ error: 'Erro ao cadastrar leitura' });
+        console.error('Erro ao cadastrar leitura:', error);
+
+        return res.status(500).json({
+            message: 'Erro interno do servidor'
+        });
     }
 });
 
-// Atualizar completamente uma leitura
-router.put('/leituras/:id_leitura',  async (req, res) => {
+
+// 🟡 ATUALIZAR COMPLETO (PUT)
+router.put('/leituras/:id_leitura', autenticarToken, async (req, res) => {
     const { id_leitura } = req.params;
     const { id_ambiente, temperatura, umidade } = req.body;
 
@@ -86,38 +130,35 @@ router.put('/leituras/:id_leitura',  async (req, res) => {
         );
 
         if (verificar.rows.length === 0) {
-            return res.status(404).json({ message: 'Leitura não encontrada' });
+            return res.status(404).json({
+                message: 'Leitura não encontrada'
+            });
         }
 
-        const comando = `
-            UPDATE leituras
-            SET id_ambiente = $1,
-                temperatura = $2,
-                umidade = $3
-            WHERE id_leitura = $4
-        `;
-
-        const valores = [
-            id_ambiente,
-            temperatura,
-            umidade,
-            id_leitura
-        ];
-
-        await BD.query(comando, valores);
+        await BD.query(
+            `UPDATE leituras
+             SET id_ambiente = $1,
+                 temperatura = $2,
+                 umidade = $3
+             WHERE id_leitura = $4`,
+            [id_ambiente, temperatura, umidade, id_leitura]
+        );
 
         return res.status(200).json({
             message: 'Leitura atualizada com sucesso'
         });
 
     } catch (error) {
-        console.error('Erro ao atualizar leitura:', error.message);
-        return res.status(500).json({ error: 'Erro ao atualizar leitura' });
+        console.error('Erro ao atualizar leitura:', error);
+        return res.status(500).json({
+            message: 'Erro interno do servidor'
+        });
     }
 });
 
-// Atualização parcial
-router.patch('/leituras/:id_leitura',  async (req, res) => {
+
+// 🟡 ATUALIZAÇÃO PARCIAL (PATCH)
+router.patch('/leituras/:id_leitura', autenticarToken, async (req, res) => {
     const { id_leitura } = req.params;
     const { id_ambiente, temperatura, umidade } = req.body;
 
@@ -128,7 +169,9 @@ router.patch('/leituras/:id_leitura',  async (req, res) => {
         );
 
         if (verificar.rows.length === 0) {
-            return res.status(404).json({ message: 'Leitura não encontrada' });
+            return res.status(404).json({
+                message: 'Leitura não encontrada'
+            });
         }
 
         const campos = [];
@@ -161,44 +204,53 @@ router.patch('/leituras/:id_leitura',  async (req, res) => {
 
         valores.push(id_leitura);
 
-        const comando = `
-            UPDATE leituras
-            SET ${campos.join(', ')}
-            WHERE id_leitura = $${contador}
-        `;
-
-        await BD.query(comando, valores);
+        await BD.query(
+            `UPDATE leituras
+             SET ${campos.join(', ')}
+             WHERE id_leitura = $${contador}`,
+            valores
+        );
 
         return res.status(200).json({
             message: 'Leitura atualizada com sucesso'
         });
 
     } catch (error) {
-        console.error('Erro ao atualizar leitura:', error.message);
-        return res.status(500).json({ error: 'Erro interno do servidor' });
+        console.error('Erro ao atualizar leitura:', error);
+        return res.status(500).json({
+            message: 'Erro interno do servidor'
+        });
     }
 });
 
-// Excluir leitura
-router.delete('/leituras/:id_leitura', async (req, res) => {
+
+// 🔴 DELETE LEITURA (CORRIGIDO)
+router.delete('/leituras/:id_leitura', autenticarToken, async (req, res) => {
     const { id_leitura } = req.params;
 
     try {
-        const comando = `
-            DELETE FROM leituras
-            WHERE id_leitura = $1
-        `;
+        const resultado = await BD.query(
+            `DELETE FROM leituras WHERE id_leitura = $1`,
+            [id_leitura]
+        );
 
-        await BD.query(comando, [id_leitura]);
+        if (resultado.rowCount === 0) {
+            return res.status(404).json({
+                message: 'Leitura não encontrada'
+            });
+        }
 
         return res.status(200).json({
             message: 'Leitura removida com sucesso'
         });
 
     } catch (error) {
-        console.error('Erro ao remover leitura:', error.message);
-        return res.status(500).json({ error: 'Erro interno do servidor' });
+        console.error('Erro ao remover leitura:', error);
+        return res.status(500).json({
+            message: 'Erro interno do servidor'
+        });
     }
 });
+
 
 export default router;

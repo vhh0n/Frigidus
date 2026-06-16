@@ -1,55 +1,104 @@
 import { Router } from "express";
 import { BD } from "../../db.js";
-import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import { autenticarToken } from "../middleware/autenticacao.js";
 
 const router = Router();
 
-// Listar ambientes
-router.get('/ambientes', async (req, res) => {
+
+// ========================
+// LISTAR AMBIENTES
+// ========================
+router.get('/ambientes', autenticarToken, async (req, res) => {
     try {
         const ambientes = await BD.query('SELECT * FROM ambientes');
 
+        if (ambientes.rows.length === 0) {
+            return res.status(404).json({
+                message: 'Nenhum ambiente encontrado'
+            });
+        }
+
         return res.status(200).json(ambientes.rows);
+
     } catch (error) {
         console.error(error.message);
         return res.status(500).json({
-            error: 'Erro ao listar ambientes'
+            message: 'Erro interno do servidor'
         });
     }
 });
 
-// Cadastrar ambientes
-router.post('/ambientes', async (req, res) => {
+
+// ========================
+// CADASTRAR AMBIENTE
+// ========================
+router.post('/ambientes', autenticarToken, async (req, res) => {
     const { sala, temperatura_min, temperatura_max } = req.body;
 
+    const camposFaltando = [];
+
+    if (!sala) camposFaltando.push("sala");
+    if (temperatura_min === undefined) camposFaltando.push("temperatura_min");
+    if (temperatura_max === undefined) camposFaltando.push("temperatura_max");
+
+    if (camposFaltando.length > 0) {
+        return res.status(400).json({
+            message: "Campos obrigatórios faltando",
+            fields: camposFaltando
+        });
+    }
+
     try {
-        const comando = `
-            INSERT INTO ambientes
-            (sala, temperatura_min, temperatura_max)
-            VALUES ($1, $2, $3)
-        `;
+        // 🔥 VERIFICA DUPLICADO
+        const existe = await BD.query(
+            'SELECT id_ambiente FROM ambientes WHERE sala = $1',
+            [sala]
+        );
 
-        const valores = [sala, temperatura_min, temperatura_max];
+        if (existe.rows.length > 0) {
+            return res.status(409).json({
+                message: 'Já existe um ambiente com esta sala'
+            });
+        }
 
-        await BD.query(comando, valores);
+        await BD.query(
+            `INSERT INTO ambientes (sala, temperatura_min, temperatura_max)
+             VALUES ($1, $2, $3)`,
+            [sala, temperatura_min, temperatura_max]
+        );
 
         return res.status(201).json({
             message: 'Ambiente cadastrado com sucesso'
         });
+
     } catch (error) {
         console.error(error.message);
         return res.status(500).json({
-            error: 'Erro ao cadastrar ambientes'
+            message: 'Erro interno do servidor'
         });
     }
 });
 
-// Atualizar ambientes (PUT)
-router.put('/ambientes/:id_ambiente', async (req, res) => {
+
+// ========================
+// ATUALIZAR AMBIENTE
+// ========================
+router.put('/ambientes/:id_ambiente', autenticarToken, async (req, res) => {
     const { id_ambiente } = req.params;
     const { sala, temperatura_min, temperatura_max } = req.body;
+
+    const camposFaltando = [];
+
+    if (!sala) camposFaltando.push("sala");
+    if (temperatura_min === undefined) camposFaltando.push("temperatura_min");
+    if (temperatura_max === undefined) camposFaltando.push("temperatura_max");
+
+    if (camposFaltando.length > 0) {
+        return res.status(400).json({
+            message: "Campos obrigatórios faltando",
+            fields: camposFaltando
+        });
+    }
 
     try {
         const verificar = await BD.query(
@@ -63,22 +112,26 @@ router.put('/ambientes/:id_ambiente', async (req, res) => {
             });
         }
 
-        const comando = `
-            UPDATE ambientes
-            SET sala = $1,
-                temperatura_min = $2,
-                temperatura_max = $3
-            WHERE id_ambiente = $4
-        `;
+        // 🔥 VERIFICA DUPLICADO (EXCETO ELE MESMO)
+        const existe = await BD.query(
+            'SELECT id_ambiente FROM ambientes WHERE sala = $1 AND id_ambiente <> $2',
+            [sala, id_ambiente]
+        );
 
-        const valores = [
-            sala,
-            temperatura_min,
-            temperatura_max,
-            id_ambiente
-        ];
+        if (existe.rows.length > 0) {
+            return res.status(409).json({
+                message: 'Já existe um ambiente com esta sala'
+            });
+        }
 
-        await BD.query(comando, valores);
+        await BD.query(
+            `UPDATE ambientes 
+             SET sala = $1,
+                 temperatura_min = $2,
+                 temperatura_max = $3
+             WHERE id_ambiente = $4`,
+            [sala, temperatura_min, temperatura_max, id_ambiente]
+        );
 
         return res.status(200).json({
             message: 'Ambiente atualizado com sucesso'
@@ -87,29 +140,47 @@ router.put('/ambientes/:id_ambiente', async (req, res) => {
     } catch (error) {
         console.error(error.message);
         return res.status(500).json({
-            error: 'Erro ao atualizar ambientes'
+            message: 'Erro interno do servidor'
         });
     }
 });
 
-// Excluir ambientes
-router.delete('/ambientes/:id_ambiente', async (req, res) => {
+
+// ========================
+// DELETAR AMBIENTE
+// ========================
+router.delete('/ambientes/:id_ambiente', autenticarToken, async (req, res) => {
     const { id_ambiente } = req.params;
 
     try {
-        await BD.query(
-            'DELETE FROM ambientes WHERE id_ambiente = $1',
+        const resultado = await BD.query(
+            'DELETE FROM ambientes WHERE id_ambiente = $1 RETURNING *',
             [id_ambiente]
         );
 
+        if (resultado.rows.length === 0) {
+            return res.status(404).json({
+                message: 'Ambiente não encontrado'
+            });
+        }
+
         return res.status(200).json({
-            message: 'Ambiente removido com sucesso'
+            message: 'Ambiente removido com sucesso',
+            ambiente: resultado.rows[0]
         });
 
     } catch (error) {
-        console.error(error.message);
+
+        if (error.code === '23503') {
+            return res.status(400).json({
+                message: 'Existem leituras vinculadas a este ambiente'
+            });
+        }
+
+        console.error('Erro ao deletar ambiente:', error);
+
         return res.status(500).json({
-            error: 'Erro ao remover ambiente'
+            message: 'Erro interno do servidor'
         });
     }
 });

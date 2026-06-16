@@ -26,34 +26,70 @@ router.get('/usuarios', autenticarToken, async (req, res) => {
 router.post('/usuarios', async (req, res) => {
     const { nome, email, senha } = req.body;
 
+    
+    const camposFaltando = [];
+
+    if (!nome) camposFaltando.push("nome");
+    if (!email) camposFaltando.push("email");
+    if (!senha) camposFaltando.push("senha");
+
+    if (camposFaltando.length > 0) {
+        return res.status(400).json({
+            message: "Campos obrigatórios faltando",
+            fields: camposFaltando
+        });
+    }
+
     try {
-        const saltRounds = 10;
-        const senhaCriptografada = await bcrypt.hash(senha, saltRounds);
+        const usuarioExistente = await BD.query(
+            `SELECT id_usuario FROM usuarios WHERE email = $1`,
+            [email]
+        );
 
-        const comando = `
-            INSERT INTO usuarios(nome, email, senha)
-            VALUES($1, $2, $3)
-        `;
+        if (usuarioExistente.rows.length > 0) {
+            return res.status(409).json({
+                message: 'E-mail já cadastrado'
+            });
+        }
 
-        const valores = [nome, email, senhaCriptografada];
+        const senhaCriptografada = await bcrypt.hash(senha, 10);
 
-        await BD.query(comando, valores);
+        await BD.query(
+            `INSERT INTO usuarios(nome, email, senha)
+             VALUES($1, $2, $3)`,
+            [nome, email, senhaCriptografada]
+        );
 
         return res.status(201).json({
             message: "Usuário cadastrado com sucesso"
         });
+
     } catch (error) {
         console.error('Erro ao cadastrar usuário', error.message);
+
         return res.status(500).json({
-            error: 'Erro ao cadastrar usuário'
+            message: 'Erro interno do servidor'
         });
     }
 });
 
-// Atualizar usuário completo (PUT)
+
 router.put('/usuarios/:id_usuario', autenticarToken, async (req, res) => {
     const { id_usuario } = req.params;
     const { nome, email, senha } = req.body;
+
+    const camposFaltando = [];
+
+    if (!nome) camposFaltando.push("nome");
+    if (!email) camposFaltando.push("email");
+    if (!senha) camposFaltando.push("senha");
+
+    if (camposFaltando.length > 0) {
+        return res.status(400).json({
+            message: "Campos obrigatórios faltando",
+            fields: camposFaltando
+        });
+    }
 
     try {
         const verificarUsuario = await BD.query(
@@ -69,22 +105,14 @@ router.put('/usuarios/:id_usuario', autenticarToken, async (req, res) => {
 
         const senhaCriptografada = await bcrypt.hash(senha, 10);
 
-        const comando = `
-            UPDATE usuarios
-            SET nome = $1,
-                email = $2,
-                senha = $3
-            WHERE id_usuario = $4
-        `;
-
-        const valores = [
-            nome,
-            email,
-            senhaCriptografada,
-            id_usuario
-        ];
-
-        await BD.query(comando, valores);
+        await BD.query(
+            `UPDATE usuarios
+             SET nome = $1,
+                 email = $2,
+                 senha = $3
+             WHERE id_usuario = $4`,
+            [nome, email, senhaCriptografada, id_usuario]
+        );
 
         return res.status(200).json({
             message: 'Usuário atualizado com sucesso'
@@ -94,7 +122,7 @@ router.put('/usuarios/:id_usuario', autenticarToken, async (req, res) => {
         console.error('Erro ao atualizar usuário', error.message);
 
         return res.status(500).json({
-            error: 'Erro ao atualizar usuário'
+            message: 'Erro interno do servidor'
         });
     }
 });
