@@ -1,0 +1,44 @@
+/* src/components/graficos/graficos.css */
+.grafico-card {
+  background: linear-gradient(145deg, #0d2131, #091a28);
+  border: 1px solid #1e3a50;
+  border-radius: 14px;
+  padding: 23px;
+  min-width: 0;
+}
+.grafico-cabecalho { margin-bottom: 20px; }
+.grafico-titulo { margin: 0; font-size: 1.05rem; font-weight: 600; color: #f1f5f9; }
+.grafico-sub { margin: 4px 0 0; font-size: .85rem; color: #94a3b8; }
+
+.grafico-vazio {
+  height: 260px; display: grid; place-items: center; text-align: center;
+  color: #94a3b8; font-size: .9rem; border: 1px dashed #1e3a50; border-radius: 12px;
+}
+
+.grafico-legenda { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; font-size: .8rem; color: #94a3b8; }
+.grafico-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.grafico-legenda i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+.grafico-tooltip {
+  background: #07121f; border: 1px solid #1f3d5c; border-radius: 10px;
+  padding: 10px 14px; font-size: .85rem; color: #f1f5f9; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+.grafico-tooltip small { display: block; color: #94a3b8; margin-bottom: 2px; }
+.grafico-tooltip strong { font-size: 1.05rem; }
+
+/* Layout da seção de gráficos */
+.graficos-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+.graficos-grid .largo { grid-column: 1 / -1; }
+@media (max-width: 900px) { .graficos-grid { grid-template-columns: 1fr; } }
+
+/* Medidor */
+.medidor { position: relative; height: 220px; }
+.medidor-centro {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding-top: 24px; pointer-events: none;
+}
+.medidor-valor { font-size: 2.4rem; font-weight: 700; color: #f1f5f9; line-height: 1; }
+.medidor-valor sup { font-size: 1rem; color: #94a3b8; font-weight: 500; margin-left: 2px; }
+.medidor-status { margin-top: 8px; font-size: .8rem; padding: 4px 10px; border-radius: 999px; }
+.medidor-status.ok { background: rgba(45,212,191,.12); color: #2dd4bf; }
+.medidor-status.alerta { background: rgba(248,113,113,.12); color: #f87171; }

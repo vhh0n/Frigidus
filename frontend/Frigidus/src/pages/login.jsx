@@ -1,156 +1,435 @@
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { enderecoServidor } from '../utils';
 
-import { MdEmail, MdLock, MdVisibility, MdVisibilityOff } from 'react-icons/md';
+import { apiRequest } from '../services/api';
+
+import {
+    MdEmail,
+    MdLock,
+    MdVisibility,
+    MdVisibilityOff
+} from 'react-icons/md';
+
 import { EstilosLogin } from '../styles/EstilosLogin';
 import logo from '../assets/74558.png';
 
+
+
+
 export default function Login() {
+
     const navigate = useNavigate();
 
     const [email, setEmail] = useState('');
     const [senha, setSenha] = useState('');
     const [mensagem, setMensagem] = useState('');
-
     const [lembrar, setLembrar] = useState(false);
     const [mostrarSenha, setMostrarSenha] = useState(false);
 
+    // qual campo está focado: 'email' | 'senha' | null
+    const [campoFocado, setCampoFocado] = useState(null);
+
+    // hover do botão Entrar
+    const [hoverEntrar, setHoverEntrar] = useState(false);
+
+
+    // ==========================================
+    // VERIFICAR USUÁRIO SALVO
+    // ==========================================
+
     useEffect(() => {
-        const usuarioLogado = localStorage.getItem('UsuarioLogado');
+
+        const usuarioLogado =
+            localStorage.getItem('UsuarioLogado');
+
 
         if (usuarioLogado) {
-            const usuario = JSON.parse(usuarioLogado);
-            if (usuario.lembrar) {
-                navigate('/Principal');
+
+            try {
+
+                const usuario =
+                    JSON.parse(usuarioLogado);
+
+
+                if (usuario.lembrar) {
+
+                    // ADMIN E USUÁRIO NORMAL
+                    // (admin ganha mais opções dentro do sistema)
+                    navigate('/Principal');
+                }
+
+
+            } catch (erro) {
+
+                console.error(
+                    'Erro ao ler usuário:',
+                    erro
+                );
+
+                localStorage.removeItem(
+                    'UsuarioLogado'
+                );
             }
         }
+
     }, [navigate]);
 
+
+    // ==========================================
+    // LOGIN
+    // ==========================================
+
     async function botaoEntrar(event) {
+
         event.preventDefault();
+
         setMensagem('');
 
+
         if (email === '' || senha === '') {
-            setMensagem('Preencha todos os campos');
+
+            setMensagem(
+                'Preencha todos os campos'
+            );
+
             return;
         }
 
+
         try {
-            const resposta = await fetch(`${enderecoServidor}/login`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ email, senha })
-            });
 
-            const dados = await resposta.json();
+            const dados = await apiRequest(
+                '/login',
+                {
+                    method: 'POST',
 
-            if (resposta.status === 401) {
-                setMensagem('Email ou senha incorretos');
-                return;
-            }
+                    body: JSON.stringify({
+                        email,
+                        senha
+                    })
+                }
+            );
 
-            if (!resposta.ok) {
-                setMensagem(dados.message || 'Erro ao fazer login');
-                return;
-            }
+
+            // ======================================
+            // SALVAR USUÁRIO
+            // ======================================
+
+            const usuarioLogado = {
+                ...dados,
+                lembrar
+            };
+
 
             localStorage.setItem(
                 'UsuarioLogado',
-                JSON.stringify({ ...dados, lembrar })
+                JSON.stringify(usuarioLogado)
             );
 
+
+            // ======================================
+            // VERIFICAR PERFIL
+            // ======================================
+
+            // Admin e usuário normal entram no sistema;
+            // o admin vê as opções extras na tela principal
             navigate('/Principal');
 
+
         } catch (erro) {
-            setMensagem('Erro de conexão com o servidor');
+
+            console.error(
+                'Erro no login:',
+                erro
+            );
+
+
+            if (
+                erro.status === 401
+            ) {
+
+                setMensagem(
+                    'Email ou senha incorretos'
+                );
+
+            } else {
+
+                setMensagem(
+                    erro.message ||
+                    'Erro ao fazer login'
+                );
+            }
         }
     }
 
+
+    // estilos que mudam conforme o foco do campo
+
+    const estiloGrupo = (campo) => ({
+        ...EstilosLogin.grupoInput,
+        ...(campoFocado === campo
+            ? EstilosLogin.grupoInputFocado
+            : {})
+    });
+
+    const estiloIcone = (campo) => ({
+        ...EstilosLogin.iconeInput,
+        ...(campoFocado === campo
+            ? EstilosLogin.iconeInputFocado
+            : {})
+    });
+
+
     return (
+
         <div style={EstilosLogin.container}>
-            <header style={EstilosLogin.cabecalho}>
-                <img src={logo} style={EstilosLogin.iconeLogo} />
-                <div>
-                    <h1 style={EstilosLogin.nomeApp}>Frigidus</h1>
-                    <p style={EstilosLogin.subtituloApp}>O seu controler de temperatura</p>
+
+            <header
+                style={EstilosLogin.cabecalho}
+            >
+
+                <div style={EstilosLogin.selosLogo}>
+                    <img
+                        src={logo}
+                        style={EstilosLogin.iconeLogo}
+                        alt="Logo Frigidus"
+                    />
                 </div>
+
+                <div>
+
+                    <h1
+                        style={EstilosLogin.nomeApp}
+                    >
+                        Frigidus
+                    </h1>
+
+                    <p
+                        style={EstilosLogin.subtituloApp}
+                    >
+                        O seu controlador de temperatura
+                    </p>
+
+                </div>
+
             </header>
 
-            <main style={EstilosLogin.conteudoPrincipal}>
-                <form style={EstilosLogin.formularioLogin}>
 
-                    <h2 style={EstilosLogin.titulo}>Acesse sua Conta</h2>
+            <main
+                style={EstilosLogin.conteudoPrincipal}
+            >
 
-                    <div style={EstilosLogin.grupoInput}>
-                        <MdEmail style={EstilosLogin.iconeInput} />
+                <form
+                    style={EstilosLogin.formularioLogin}
+                    onSubmit={botaoEntrar}
+                >
+
+                    <h2
+                        style={EstilosLogin.titulo}
+                    >
+                        Acesse sua conta
+                    </h2>
+
+
+                    {/* EMAIL */}
+
+                    <div
+                        style={estiloGrupo('email')}
+                    >
+
+                        <MdEmail
+                            style={estiloIcone('email')}
+                        />
+
                         <input
                             type="email"
+                            autoComplete="email"
                             style={EstilosLogin.input}
-                            placeholder="Digite seu Email"
+                            placeholder="Digite seu email"
                             value={email}
+                            onFocus={() =>
+                                setCampoFocado('email')
+                            }
+                            onBlur={() =>
+                                setCampoFocado(null)
+                            }
                             onChange={(e) => {
-                                setEmail(e.target.value);
+
+                                setEmail(
+                                    e.target.value
+                                );
+
                                 setMensagem('');
                             }}
                         />
+
                     </div>
 
-                    <div style={EstilosLogin.grupoInput}>
-                        <MdLock style={EstilosLogin.iconeInput} />
+
+                    {/* SENHA */}
+
+                    <div
+                        style={estiloGrupo('senha')}
+                    >
+
+                        <MdLock
+                            style={estiloIcone('senha')}
+                        />
+
                         <input
-                            type={mostrarSenha ? 'text' : 'password'}
+                            type={
+                                mostrarSenha
+                                    ? 'text'
+                                    : 'password'
+                            }
+                            autoComplete="current-password"
                             style={EstilosLogin.input}
                             placeholder="Digite sua senha"
                             value={senha}
+                            onFocus={() =>
+                                setCampoFocado('senha')
+                            }
+                            onBlur={() =>
+                                setCampoFocado(null)
+                            }
                             onChange={(e) => {
-                                setSenha(e.target.value);
+
+                                setSenha(
+                                    e.target.value
+                                );
+
                                 setMensagem('');
                             }}
                         />
 
+
                         <button
-                            style={EstilosLogin.alternarVisibilidade}
                             type="button"
-                            onClick={() => setMostrarSenha(!mostrarSenha)}
+                            aria-label={
+                                mostrarSenha
+                                    ? 'Ocultar senha'
+                                    : 'Mostrar senha'
+                            }
+                            style={
+                                EstilosLogin.alternarVisibilidade
+                            }
+                            onClick={() =>
+                                setMostrarSenha(
+                                    !mostrarSenha
+                                )
+                            }
                         >
-                            {mostrarSenha ? <MdVisibility /> : <MdVisibilityOff />}
+
+                            {mostrarSenha
+                                ? <MdVisibility />
+                                : <MdVisibilityOff />
+                            }
+
                         </button>
+
                     </div>
 
-                    <div style={EstilosLogin.entreOpcoes}>
-                        <div style={EstilosLogin.containerCheckbox}>
+
+                    {/* OPÇÕES */}
+
+                    <div
+                        style={EstilosLogin.entreOpcoes}
+                    >
+
+                        <label
+                            style={
+                                EstilosLogin.containerCheckbox
+                            }
+                        >
+
                             <input
                                 type="checkbox"
+                                style={EstilosLogin.checkbox}
                                 checked={lembrar}
-                                onChange={(e) => setLembrar(e.target.checked)}
+                                onChange={(e) =>
+                                    setLembrar(
+                                        e.target.checked
+                                    )
+                                }
                             />
-                            <label> Lembrar-me</label>
-                        </div>
 
-                        <a href="#" style={EstilosLogin.esqueceuSenha}>
+                            <span
+                                style={
+                                    EstilosLogin.labelCheckbox
+                                }
+                            >
+                                Lembrar-me
+                            </span>
+
+                        </label>
+
+
+                        <a
+                            href="#"
+                            style={
+                                EstilosLogin.esqueceuSenha
+                            }
+                            onClick={(e) =>
+                                e.preventDefault()
+                            }
+                        >
                             Esqueci a senha
                         </a>
+
                     </div>
+
+
+                    {/* BOTÃO */}
 
                     <button
                         type="submit"
-                        onClick={botaoEntrar}
-                        style={EstilosLogin.botaoEntrar}
+                        style={{
+                            ...EstilosLogin.botaoEntrar,
+                            ...(hoverEntrar
+                                ? EstilosLogin.botaoEntrarHover
+                                : {})
+                        }}
+                        onMouseEnter={() =>
+                            setHoverEntrar(true)
+                        }
+                        onMouseLeave={() =>
+                            setHoverEntrar(false)
+                        }
                     >
                         Entrar
                     </button>
 
+
+                    {/* MENSAGEM */}
+
                     {mensagem && (
-                        <p style={{ color: 'red', marginTop: 10, textAlign: 'center' }}>
+
+                        <p
+                            role="alert"
+                            style={EstilosLogin.mensagemErro}
+                        >
                             {mensagem}
                         </p>
+
                     )}
 
+
+                    <div style={EstilosLogin.cadastroContainer}>
+                        <span>Não tem uma conta?</span>
+
+                        <button
+                            type="button"
+                            onClick={() => navigate('/Cadastro')}
+                            style={EstilosLogin.cadastroLink}
+                        >
+                            Cadastre-se
+                        </button>
+                    </div>
+
                 </form>
+
             </main>
+
         </div>
     );
 }
