@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '../services/api';
-import { onMessage, onStatus, TOPICO_TEMPERATURA, TOPICO_UMIDADE, TOPICO_ESTADO_LED } from '../mqtt';
+import {
+    onMessage,
+    onStatus,
+    TOPICO_FRIGIDUS_TEMPERATURA,
+    TOPICO_FRIGIDUS_UMIDADE,
+    TOPICO_ESTADO_LED
+} from '../mqtt';
 // Utiliza exatamente a mesma identificação de usuário do Principal.
 function obterChaveFoto(usuario) {
     const identificador = String(
@@ -26,10 +32,10 @@ export default function Monitoramento() {
     const [statusMQTT, setStatusMQTT] = useState('conectando');
     const fotoInputRef = useRef(null);
     useEffect(() => {
-        const cancelarTemperatura = onMessage(TOPICO_TEMPERATURA, (valor) => {
+        const cancelarTemperatura = onMessage(TOPICO_FRIGIDUS_TEMPERATURA, (valor) => {
             setDadosAoVivo((atual) => ({ ...atual, temperatura: valor, data_hora: new Date().toISOString() }));
         });
-        const cancelarUmidade = onMessage(TOPICO_UMIDADE, (valor) => {
+        const cancelarUmidade = onMessage(TOPICO_FRIGIDUS_UMIDADE, (valor) => {
             setDadosAoVivo((atual) => ({ ...atual, umidade: valor, data_hora: new Date().toISOString() }));
         });
         const cancelarLED = onMessage(TOPICO_ESTADO_LED, (valor) => {

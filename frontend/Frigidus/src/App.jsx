@@ -1,6 +1,6 @@
-
 import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { MdDarkMode, MdLightMode } from "react-icons/md";
 
 import LandingPage from "./pages/LandingPage";
 import LandingPage2 from "./pages/landingPage2";
@@ -12,90 +12,102 @@ import Cadastro from "./pages/Cadastro";
 import Principal from "./pages/Principal";
 import Admin from "./pages/admin";
 
+// Re-inverte imagens/vídeos/canvas quando o modo claro (invertido) está ativo,
+// para que as mídias voltem às cores originais.
+const estilosModoClaro = `
+    .modo-claro img,
+    .modo-claro video,
+    .modo-claro canvas {
+        filter: invert(1) hue-rotate(180deg);
+    }
+`;
+
 export default function App() {
 
-    const [modoPretoBranco, setModoPretoBranco] = useState(() => {
-        return localStorage.getItem("FrigidusModoPretoBranco") === "true";
+    const [modoClaro, setModoClaro] = useState(() => {
+        const temaSalvo = localStorage.getItem("FrigidusTema");
+        return temaSalvo
+            ? temaSalvo === "claro"
+            : localStorage.getItem("FrigidusModoPretoBranco") === "true";
     });
 
     useEffect(() => {
-        const raiz = document.getElementById("root");
-
-        if (raiz) {
-            raiz.style.filter = modoPretoBranco
-                ? "grayscale(100%)"
-                : "none";
-        }
-
-        localStorage.setItem(
-            "FrigidusModoPretoBranco",
-            modoPretoBranco
-        );
-
-    }, [modoPretoBranco]);
+        localStorage.setItem("FrigidusTema", modoClaro ? "claro" : "escuro");
+    }, [modoClaro]);
 
     function alternarModo() {
-        setModoPretoBranco(atual => !atual);
+        setModoClaro(atual => !atual);
     }
 
     return (
 
         <BrowserRouter>
 
-            <Routes>
+            <style>{estilosModoClaro}</style>
 
-                <Route
-                    path="/"
-                    element={<LandingPage />}
-                />
+            <div
+                className={modoClaro ? "modo-claro" : ""}
+                style={{
+                    minHeight: "100vh",
+                    filter: modoClaro ? "invert(1) hue-rotate(180deg)" : "none"
+                }}
+            >
+                <Routes>
 
-                <Route
-                    path="/sobre"
-                    element={<LandingPage2 />}
-                />
+                    <Route
+                        path="/"
+                        element={<LandingPage />}
+                    />
 
-                <Route
-                    path="/Principal"
-                    element={<Principal />}
-                />
+                    <Route
+                        path="/sobre"
+                        element={<LandingPage2 />}
+                    />
 
-                <Route
-                    path="/login"
-                    element={<Login />}
-                />
+                    <Route
+                        path="/Principal"
+                        element={<Principal />}
+                    />
 
-                <Route
-                    path="/cadastro"
-                    element={<Cadastro />}
-                />
+                    <Route
+                        path="/login"
+                        element={<Login />}
+                    />
 
-                <Route
-                    path="/Monitoramento"
-                    element={<Monitoramento />}
-                />
+                    <Route
+                        path="/cadastro"
+                        element={<Cadastro />}
+                    />
 
-                <Route
-                    path="/Historico"
-                    element={<Historico />}
-                />
+                    <Route
+                        path="/Monitoramento"
+                        element={<Monitoramento />}
+                    />
 
-                <Route
-                    path="/Controle"
-                    element={<Controle />}
-                />
+                    <Route
+                        path="/Historico"
+                        element={<Historico />}
+                    />
 
-                <Route
-                    path="/Admin"
-                    element={<Admin />}
-                />
+                    <Route
+                        path="/Controle"
+                        element={<Controle />}
+                    />
 
-            </Routes>
+                    <Route
+                        path="/Admin"
+                        element={<Admin />}
+                    />
+
+                </Routes>
+            </div>
 
             <button
                 type="button"
                 onClick={alternarModo}
-                title="Alternar modo preto e branco"
-                aria-label="Alternar modo preto e branco"
+                title={modoClaro ? "Ativar tema escuro" : "Ativar tema claro"}
+                aria-label={modoClaro ? "Ativar tema escuro" : "Ativar tema claro"}
+                aria-pressed={modoClaro}
                 style={{
                     position: "fixed",
                     right: "22px",
@@ -116,7 +128,7 @@ export default function App() {
                     transition: "0.3s"
                 }}
             >
-                {modoPretoBranco ? "◐" : "◑"}
+                {modoClaro ? <MdDarkMode /> : <MdLightMode />}
             </button>
 
         </BrowserRouter>

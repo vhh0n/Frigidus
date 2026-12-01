@@ -600,7 +600,7 @@ function Ambientes({ executar }) {
     async function carregar() {
 
         await executar(async () => {
-            setAmbientes(await apiRequest('/ambientes').catch(listaOuVazia));
+            setAmbientes(await apiRequest('/ambientes/admin').catch(listaOuVazia));
         });
     }
 
@@ -704,17 +704,21 @@ function Ambientes({ executar }) {
     }
 
 
-    async function excluir(ambiente) {
+    async function alterarStatus(ambiente) {
+        const ativo = ambiente.ativo === false;
+        const confirmacao = ativo
+            ? `Ativar novamente o ambiente ${ambiente.sala}?`
+            : `Desativar o ambiente ${ambiente.sala}?`;
 
-        if (!window.confirm(`Excluir o ambiente ${ambiente.sala}?`)) return;
+        if (!window.confirm(confirmacao)) return;
 
-        const ok = await executar(
-            () => apiRequest(
-                `/ambientes/${ambiente.id_ambiente}`,
-                { method: 'DELETE' }
-            ),
-            'Ambiente excluído.'
-        );
+        const ok = await executar(() => apiRequest(
+            `/ambientes/${ambiente.id_ambiente}/status`,
+            {
+                method: 'PATCH',
+                body: JSON.stringify({ ativo })
+            }
+        ), `Ambiente ${ativo ? 'ativado' : 'desativado'} com sucesso.`);
 
         if (ok) carregar();
     }
@@ -784,6 +788,7 @@ function Ambientes({ executar }) {
                             <th style={Estilos.celula}>Sala</th>
                             <th style={Estilos.celula}>Mínima</th>
                             <th style={Estilos.celula}>Máxima</th>
+                            <th style={Estilos.celula}>Status</th>
                             <th style={Estilos.celula}>Ações</th>
                         </tr>
                     </thead>
@@ -832,6 +837,21 @@ function Ambientes({ executar }) {
                                     />
                                 </td>
                                 <td style={Estilos.celula}>
+                                    <span style={{
+                                        display: 'inline-block',
+                                        padding: '4px 9px',
+                                        borderRadius: '999px',
+                                        color: a.ativo === false ? '#fca5a5' : '#86efac',
+                                        background: a.ativo === false
+                                            ? 'rgba(248, 113, 113, 0.12)'
+                                            : 'rgba(74, 222, 128, 0.12)',
+                                        fontSize: '12px',
+                                        fontWeight: 700
+                                    }}>
+                                        {a.ativo === false ? 'Desativado' : 'Ativo'}
+                                    </span>
+                                </td>
+                                <td style={Estilos.celula}>
                                     <button
                                         style={estiloBotaoPequeno}
                                         onClick={() => salvarEdicao(a.id_ambiente)}
@@ -857,6 +877,21 @@ function Ambientes({ executar }) {
                                 <td style={Estilos.celula}>{a.temperatura_min} °C</td>
                                 <td style={Estilos.celula}>{a.temperatura_max} °C</td>
                                 <td style={Estilos.celula}>
+                                    <span style={{
+                                        display: 'inline-block',
+                                        padding: '4px 9px',
+                                        borderRadius: '999px',
+                                        color: a.ativo === false ? '#fca5a5' : '#86efac',
+                                        background: a.ativo === false
+                                            ? 'rgba(248, 113, 113, 0.12)'
+                                            : 'rgba(74, 222, 128, 0.12)',
+                                        fontSize: '12px',
+                                        fontWeight: 700
+                                    }}>
+                                        {a.ativo === false ? 'Desativado' : 'Ativo'}
+                                    </span>
+                                </td>
+                                <td style={Estilos.celula}>
                                     <button
                                         style={estiloBotaoPequeno}
                                         onClick={() => iniciarEdicao(a)}
@@ -864,10 +899,12 @@ function Ambientes({ executar }) {
                                         Editar
                                     </button>
                                     <button
-                                        style={estiloBotaoPerigo}
-                                        onClick={() => excluir(a)}
+                                        style={a.ativo === false
+                                            ? estiloBotaoPequeno
+                                            : estiloBotaoPerigo}
+                                        onClick={() => alterarStatus(a)}
                                     >
-                                        Excluir
+                                        {a.ativo === false ? 'Ativar' : 'Desativar'}
                                     </button>
                                 </td>
                             </tr>

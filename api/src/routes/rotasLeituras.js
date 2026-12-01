@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { BD } from "../../db.js";
-import { autenticarToken } from "../middleware/autenticacao.js";
+import { autenticarToken, apenasAdmin } from "../middleware/autenticacao.js";
 
 const router = Router();
 
@@ -81,7 +81,7 @@ router.post('/leituras', autenticarToken, async (req, res) => {
 
         // 🔥 Verifica se o ambiente existe
         const ambiente = await BD.query(
-            'SELECT id_ambiente FROM ambientes WHERE id_ambiente = $1',
+            'SELECT id_ambiente FROM ambientes WHERE id_ambiente = $1 AND ativo = TRUE',
             [id_ambiente]
         );
 
@@ -119,7 +119,7 @@ router.post('/leituras', autenticarToken, async (req, res) => {
 
 
 // 🟡 ATUALIZAR COMPLETO (PUT)
-router.put('/leituras/:id_leitura', autenticarToken, async (req, res) => {
+router.put('/leituras/:id_leitura', autenticarToken, apenasAdmin, async (req, res) => {
     const { id_leitura } = req.params;
     const { id_ambiente, temperatura, umidade } = req.body;
 
@@ -158,7 +158,7 @@ router.put('/leituras/:id_leitura', autenticarToken, async (req, res) => {
 
 
 // 🟡 ATUALIZAÇÃO PARCIAL (PATCH)
-router.patch('/leituras/:id_leitura', autenticarToken, async (req, res) => {
+router.patch('/leituras/:id_leitura', autenticarToken, apenasAdmin, async (req, res) => {
     const { id_leitura } = req.params;
     const { id_ambiente, temperatura, umidade } = req.body;
 
@@ -225,7 +225,7 @@ router.patch('/leituras/:id_leitura', autenticarToken, async (req, res) => {
 
 
 // 🔴 DELETE LEITURA (CORRIGIDO)
-router.delete('/leituras/:id_leitura', autenticarToken, async (req, res) => {
+router.delete('/leituras/:id_leitura', autenticarToken, apenasAdmin, async (req, res) => {
     const { id_leitura } = req.params;
 
     try {

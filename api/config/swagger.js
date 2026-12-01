@@ -1,85 +1,102 @@
 const documentacao = {
-    openapi: '3.0.3',
+    openapi: "3.0.3",
     info: {
-        title: 'API Frigidus',
-        description: 'API Frigidus para controle de ambientes e leituras de temperatura e umidade',
-        version: '1.0.0'
+        title: "API Frigidus",
+        description: "API Frigidus para controle de ambientes e leituras de temperatura e umidade",
+        version: "1.0.0"
     },
     servers: [
         {
-            url: 'http://localhost:3000',
-            description: 'Servidor Local'
+            url: "http://localhost:3000",
+            description: "Servidor Local"
         },
         {
-            url: 'https://frigidus-brown.vercel.app',
-            description: 'Servidor Vercel'
+            url: "https://frigidus-brown.vercel.app",
+            description: "Servidor Vercel"
         }
     ],
     tags: [
-        { name: 'Usuários', description: 'Operações relacionadas aos usuários' },
-        { name: 'Autenticação', description: 'Operações de autenticação' },
-        { name: 'Ambientes', description: 'Operações relacionadas aos ambientes' },
-        { name: 'Leituras', description: 'Operações relacionadas às leituras' },
+        {
+            name: "Usuários",
+            description: "Operações relacionadas aos usuários (a maioria exige perfil admin)"
+        },
+        {
+            name: "Autenticação",
+            description: "Operações de autenticação"
+        },
+        {
+            name: "Ambientes",
+            description: "Operações relacionadas aos ambientes"
+        },
+        {
+            name: "Leituras",
+            description: "Operações relacionadas às leituras"
+        }
     ],
     paths: {
         "/usuarios": {
             get: {
-                tags: ["Usuários"],
-                summary: "Listar todos os usuários",
+                tags: [
+                    "Usuários"
+                ],
+                summary: "Listar todos os usuários (somente admin)",
                 security: [
                     {
                         bearerAuth: []
                     }
                 ],
                 responses: {
-                    200: {
+                    "200": {
                         description: "Dados obtidos com sucesso!",
                         content: {
                             "application/json": {
                                 schema: {
                                     type: "array",
-                                    items: { $ref: '#/components/schemas/Listar_Usuarios' }
+                                    items: {
+                                        $ref: "#/components/schemas/Listar_Usuarios"
+                                    }
                                 }
                             }
                         }
-                    }
-                },
-                201: {
-                    description: "Usuário cadastrado com sucesso!",
-                    content: {
-                        "application/json": {
-                            schema: {
-                                $ref: "#/components/schemas/SucessoResponse"
+                    },
+                    "401": {
+                        description: "Token inválido ou não informado",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/UnauthorizedResponse"
+                                }
                             }
                         }
-                    }
-                },
-                401: {
-                    description: "Token inválido ou não informado",
-                    content: {
-                        "application/json": {
-                            schema: {
-                                $ref: "#/components/schemas/UnauthorizedResponse"
+                    },
+                    "403": {
+                        description: "Acesso permitido somente para administradores",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/ForbiddenResponse"
+                                }
                             }
                         }
-                    }
-                },
-
-                404: {
-                    description: "Nenhum usuário encontrado",
-                    content: {
-                        "application/json": {
-                            schema: {
-                                $ref: "#/components/schemas/NotFoundResponse"
+                    },
+                    "404": {
+                        description: "Nenhum usuário encontrado",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/NotFoundResponse"
+                                }
                             }
                         }
                     }
                 }
             },
             post: {
-                tags: ['Usuários'],
-                summary: 'Cadastrar novo usuário',
-                description: "Recebe nome, email, senha para cadastrar novo usuário",
+                tags: [
+                    "Usuários"
+                ],
+                summary: "Cadastrar novo usuário",
+                description: "Recebe nome, email, senha para cadastrar novo usuário. O perfil (role) é sempre \"usuario\"; para virar admin use PUT /usuarios/{id}/admin",
                 requestBody: {
                     required: true,
                     content: {
@@ -91,20 +108,7 @@ const documentacao = {
                     }
                 },
                 responses: {
-                    200: {
-                        description: "Dados obtidos com sucesso",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    type: "array",
-                                    items: {
-                                        $ref: "#/components/schemas/Cadastrar_Usuario"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    201: {
+                    "201": {
                         description: "Usuário cadastrado com sucesso!",
                         content: {
                             "application/json": {
@@ -114,7 +118,7 @@ const documentacao = {
                             }
                         }
                     },
-                    409: {
+                    "409": {
                         description: "E-mail já cadastrado",
                         content: {
                             "application/json": {
@@ -124,7 +128,7 @@ const documentacao = {
                             }
                         }
                     },
-                    500: {
+                    "500": {
                         description: "Erro interno no servidor",
                         content: {
                             "application/json": {
@@ -134,14 +138,17 @@ const documentacao = {
                             }
                         }
                     }
-                }
+                },
+                security: []
             }
         },
         "/usuarios/{id_usuario}": {
             put: {
-                tags: ['Usuários'],
-                summary: 'Atualizar todos os dados do usuário',
-                description: 'Atualiza todos os dados de um usuário existente, é necessário enviar todos os campos',
+                tags: [
+                    "Usuários"
+                ],
+                summary: "Atualizar todos os dados do usuário",
+                description: "Atualiza todos os dados de um usuário existente, é necessário enviar todos os campos. Usuário comum só pode alterar o próprio perfil; admin pode alterar qualquer um",
                 security: [
                     {
                         bearerAuth: []
@@ -154,7 +161,7 @@ const documentacao = {
                         required: true,
                         description: "ID do usuário a ser atualizado",
                         schema: {
-                            type: 'integer',
+                            type: "integer",
                             example: 1
                         }
                     }
@@ -163,31 +170,20 @@ const documentacao = {
                     required: true,
                     content: {
                         "application/json": {
-                            schema: { $ref: "#/components/schemas/Atualizar_Usuario" },
+                            schema: {
+                                $ref: "#/components/schemas/Atualizar_Usuario"
+                            },
                             example: {
                                 nome: "Ricardo Santos",
                                 email: "ricardo5@sesisp.com",
-                                senha: "senhaAtualizada",
+                                senha: "senhaAtualizada"
                             }
                         }
                     }
                 },
                 responses: {
-                    200: {
-                        description: "Dados obtidos com sucesso",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    type: "array",
-                                    items: {
-                                        $ref: "#/components/schemas/Atualizar_Usuario"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    201: {
-                        description: "Usuário atualizado com sucesso!",
+                    "200": {
+                        description: "Usuário atualizado com sucesso",
                         content: {
                             "application/json": {
                                 schema: {
@@ -196,7 +192,7 @@ const documentacao = {
                             }
                         }
                     },
-                    400: {
+                    "400": {
                         description: "Requisição inválida",
                         content: {
                             "application/json": {
@@ -206,15 +202,37 @@ const documentacao = {
                             }
                         }
                     },
-                    404: {
-                        description: "Usuário não encontrado",
+                    "401": {
+                        description: "Token inválido ou não informado",
                         content: {
                             "application/json": {
-                                example: { message: "Usuário não encontrado" }
+                                schema: {
+                                    $ref: "#/components/schemas/UnauthorizedResponse"
+                                }
                             }
                         }
                     },
-                    409: {
+                    "403": {
+                        description: "Usuário comum tentando alterar outro perfil",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/ForbiddenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        description: "Usuário não encontrado",
+                        content: {
+                            "application/json": {
+                                example: {
+                                    message: "Usuário não encontrado"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
                         description: "E-mail já cadastrado",
                         content: {
                             "application/json": {
@@ -224,8 +242,8 @@ const documentacao = {
                             }
                         }
                     },
-                    500: {
-                        description: "Erro interno no servidor",
+                    "500": {
+                        description: "Erro interno do servidor",
                         content: {
                             "application/json": {
                                 schema: {
@@ -237,9 +255,11 @@ const documentacao = {
                 }
             },
             delete: {
-                tags: ['Usuários'],
-                summary: 'Remover Usuário',
-                description: 'Remove usuário existente pelo ID',
+                tags: [
+                    "Usuários"
+                ],
+                summary: "Remover Usuário (somente admin)",
+                description: "Remove usuário existente pelo ID",
                 security: [
                     {
                         bearerAuth: []
@@ -252,27 +272,14 @@ const documentacao = {
                         required: true,
                         description: "ID do usuário a ser removido",
                         schema: {
-                            type: 'integer',
+                            type: "integer",
                             example: 1
                         }
                     }
                 ],
                 responses: {
-                    200: {
-                        description: "Dados obtidos com sucesso",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    type: "array",
-                                    items: {
-                                        $ref: "#/components/schemas/Atualizar_Usuario"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    201: {
-                        description: "Usuário atualizado com sucesso!",
+                    "200": {
+                        description: "Usuário removido com sucesso",
                         content: {
                             "application/json": {
                                 schema: {
@@ -281,16 +288,178 @@ const documentacao = {
                             }
                         }
                     },
-                    404: {
-                        description: "Usuário não encontrado",
+                    "401": {
+                        description: "Token inválido ou não informado",
                         content: {
                             "application/json": {
-                                example: { message: "Usuário não encontrado" }
+                                schema: {
+                                    $ref: "#/components/schemas/UnauthorizedResponse"
+                                }
                             }
                         }
                     },
-                    500: {
-                        description: "Erro interno no servidor",
+                    "403": {
+                        description: "Acesso permitido somente para administradores",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/ForbiddenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        description: "Usuário não encontrado",
+                        content: {
+                            "application/json": {
+                                example: {
+                                    message: "Usuário não encontrado"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        description: "Erro interno do servidor",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/InternalServerErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/usuarios/quantidade": {
+            get: {
+                tags: [
+                    "Usuários"
+                ],
+                summary: "Consultar quantidade de usuários",
+                description: "Retorna a quantidade total de usuários cadastrados no sistema",
+                security: [
+                    {
+                        bearerAuth: []
+                    }
+                ],
+                responses: {
+                    "200": {
+                        description: "Quantidade de usuários obtida com sucesso",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    type: "object",
+                                    properties: {
+                                        quantidade: {
+                                            type: "integer",
+                                            example: 10
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        description: "Token inválido ou não informado",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/UnauthorizedResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        description: "Acesso permitido somente para administradores",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/ForbiddenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        description: "Erro interno do servidor",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/InternalServerErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/usuarios/{id_usuario}/admin": {
+            put: {
+                tags: [
+                    "Usuários"
+                ],
+                summary: "Transformar usuário em administrador",
+                description: "Altera o perfil de um usuário normal para administrador",
+                security: [
+                    {
+                        bearerAuth: []
+                    }
+                ],
+                parameters: [
+                    {
+                        name: "id_usuario",
+                        in: "path",
+                        required: true,
+                        description: "ID do usuário que será transformado em administrador",
+                        schema: {
+                            type: "integer",
+                            example: 2
+                        }
+                    }
+                ],
+                responses: {
+                    "200": {
+                        description: "Usuário transformado em administrador com sucesso",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/SucessoResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        description: "Token inválido ou não informado",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/UnauthorizedResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        description: "Acesso permitido somente para administradores",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/ForbiddenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        description: "Usuário não encontrado",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/NotFoundResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        description: "Erro interno do servidor",
                         content: {
                             "application/json": {
                                 schema: {
@@ -304,10 +473,11 @@ const documentacao = {
         },
         "/login": {
             post: {
-                tags: ['Autenticação'],
-                summary: 'Realizar Login',
+                tags: [
+                    "Autenticação"
+                ],
+                summary: "Realizar Login",
                 description: "Autentica um usuario e retorna token e dados do usuário",
-
                 requestBody: {
                     required: true,
                     content: {
@@ -318,9 +488,8 @@ const documentacao = {
                         }
                     }
                 },
-
                 responses: {
-                    200: {
+                    "200": {
                         description: "Login realizado com sucesso",
                         content: {
                             "application/json": {
@@ -330,8 +499,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    400: {
+                    "400": {
                         description: "Email e senha são obrigatórios",
                         content: {
                             "application/json": {
@@ -341,8 +509,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    401: {
+                    "401": {
                         description: "Credenciais inválidas",
                         content: {
                             "application/json": {
@@ -352,8 +519,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    500: {
+                    "500": {
                         description: "Erro interno do servidor",
                         content: {
                             "application/json": {
@@ -366,18 +532,47 @@ const documentacao = {
                 }
             }
         },
-
-        "/ambientes": {
+        "/ambientes/admin": {
             get: {
-                tags: ["Ambientes"],
-                summary: "Listar ambientes",
+                tags: [
+                    "Ambientes"
+                ],
+                summary: "Listar todos os ambientes, incluindo inativos (somente admin)",
                 security: [
                     {
                         bearerAuth: []
                     }
                 ],
                 responses: {
-                    200: {
+                    "200": {
+                        description: "Dados obtidos com sucesso",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    type: "array",
+                                    items: {
+                                        $ref: "#/components/schemas/Listar_Ambiente"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ambientes": {
+            get: {
+                tags: [
+                    "Ambientes"
+                ],
+                summary: "Listar ambientes ativos",
+                security: [
+                    {
+                        bearerAuth: []
+                    }
+                ],
+                responses: {
+                    "200": {
                         description: "Dados obtidos com sucesso",
                         content: {
                             "application/json": {
@@ -390,17 +585,7 @@ const documentacao = {
                             }
                         }
                     },
-                    201: {
-                        description: "Usuário cadastrado com sucesso!",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    $ref: "#/components/schemas/SucessoResponse"
-                                }
-                            }
-                        }
-                    },
-                    400: {
+                    "400": {
                         description: "Requisição inválida",
                         content: {
                             "application/json": {
@@ -410,8 +595,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    401: {
+                    "401": {
                         description: "Token inválido ou não informado",
                         content: {
                             "application/json": {
@@ -421,9 +605,8 @@ const documentacao = {
                             }
                         }
                     },
-
-                    404: {
-                        description: "Nenhum ambiente encontrado",
+                    "404": {
+                        description: "Ambiente não encontrado",
                         content: {
                             "application/json": {
                                 schema: {
@@ -432,8 +615,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    500: {
+                    "500": {
                         description: "Erro interno no servidor",
                         content: {
                             "application/json": {
@@ -445,17 +627,16 @@ const documentacao = {
                     }
                 }
             },
-
             post: {
-                tags: ["Ambientes"],
-                summary: "Cadastrar ambiente",
-
+                tags: [
+                    "Ambientes"
+                ],
+                summary: "Cadastrar ambiente (somente admin)",
                 security: [
                     {
                         bearerAuth: []
                     }
                 ],
-
                 requestBody: {
                     required: true,
                     content: {
@@ -466,10 +647,8 @@ const documentacao = {
                         }
                     }
                 },
-
                 responses: {
-
-                    201: {
+                    "201": {
                         description: "Ambiente cadastrado com sucesso",
                         content: {
                             "application/json": {
@@ -479,9 +658,8 @@ const documentacao = {
                             }
                         }
                     },
-
-                    400: {
-                        description: "Dados inválidos",
+                    "400": {
+                        description: "Requisição inválida",
                         content: {
                             "application/json": {
                                 schema: {
@@ -490,8 +668,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    401: {
+                    "401": {
                         description: "Token inválido ou não informado",
                         content: {
                             "application/json": {
@@ -501,9 +678,17 @@ const documentacao = {
                             }
                         }
                     },
-
-
-                    409: {
+                    "403": {
+                        description: "Acesso permitido somente para administradores",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/ForbiddenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
                         description: "Ambiente já cadastrado",
                         content: {
                             "application/json": {
@@ -513,7 +698,7 @@ const documentacao = {
                             }
                         }
                     },
-                    500: {
+                    "500": {
                         description: "Erro interno no servidor",
                         content: {
                             "application/json": {
@@ -526,18 +711,17 @@ const documentacao = {
                 }
             }
         },
-
         "/ambientes/{id_ambiente}": {
             put: {
-                tags: ["Ambientes"],
-                summary: "Atualizar ambiente",
-
+                tags: [
+                    "Ambientes"
+                ],
+                summary: "Atualizar ambiente (somente admin)",
                 security: [
                     {
                         bearerAuth: []
                     }
                 ],
-
                 parameters: [
                     {
                         name: "id_ambiente",
@@ -549,7 +733,6 @@ const documentacao = {
                         }
                     }
                 ],
-
                 requestBody: {
                     required: true,
                     content: {
@@ -560,10 +743,8 @@ const documentacao = {
                         }
                     }
                 },
-
                 responses: {
-
-                    200: {
+                    "200": {
                         description: "Ambiente atualizado com sucesso",
                         content: {
                             "application/json": {
@@ -573,8 +754,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    400: {
+                    "400": {
                         description: "Dados inválidos",
                         content: {
                             "application/json": {
@@ -584,8 +764,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    401: {
+                    "401": {
                         description: "Token inválido ou não informado",
                         content: {
                             "application/json": {
@@ -595,7 +774,17 @@ const documentacao = {
                             }
                         }
                     },
-                    404: {
+                    "403": {
+                        description: "Acesso permitido somente para administradores",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/ForbiddenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
                         description: "Ambiente não encontrado",
                         content: {
                             "application/json": {
@@ -605,7 +794,7 @@ const documentacao = {
                             }
                         }
                     },
-                    409: {
+                    "409": {
                         description: "Ambiente já cadastrado",
                         content: {
                             "application/json": {
@@ -615,7 +804,7 @@ const documentacao = {
                             }
                         }
                     },
-                    500: {
+                    "500": {
                         description: "Erro interno no servidor",
                         content: {
                             "application/json": {
@@ -627,10 +816,13 @@ const documentacao = {
                     }
                 }
             },
-
-            delete: {
-                tags: ["Ambientes"],
-                summary: "Excluir ambiente",
+        },
+        "/ambientes/{id_ambiente}/status": {
+            patch: {
+                tags: [
+                    "Ambientes"
+                ],
+                summary: "Ativar ou desativar ambiente (somente admin)",
                 security: [
                     {
                         bearerAuth: []
@@ -647,79 +839,47 @@ const documentacao = {
                         }
                     }
                 ],
-                responses: {
-                    200: {
-                        description: "Dados obtidos com sucesso",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    type: "array",
-                                    items: {
-                                        $ref: "#/components/schemas/Listar_Ambiente"
+                requestBody: {
+                    required: true,
+                    content: {
+                        "application/json": {
+                            schema: {
+                                type: "object",
+                                required: ["ativo"],
+                                properties: {
+                                    ativo: {
+                                        type: "boolean",
+                                        example: false
                                     }
                                 }
                             }
                         }
+                    }
+                },
+                responses: {
+                    "200": {
+                        description: "Status do ambiente atualizado"
                     },
-                    201: {
-                        description: "Usuário cadastrado com sucesso!",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    $ref: "#/components/schemas/SucessoResponse"
-                                }
-                            }
-                        }
+                    "400": {
+                        description: "O campo ativo deve ser booleano"
                     },
-                    400: {
-                        description: "Requisição inválida",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    $ref: "#/components/schemas/BadRequestResponse"
-                                }
-                            }
-                        }
+                    "401": {
+                        description: "Token inválido ou não informado"
                     },
-
-                    401: {
-                        description: "Token inválido ou não informado",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    $ref: "#/components/schemas/UnauthorizedResponse"
-                                }
-                            }
-                        }
+                    "403": {
+                        description: "Acesso permitido somente para administradores"
                     },
-
-                    404: {
-                        description: "Ambiente não encontrado",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    $ref: "#/components/schemas/NotFoundResponse2"
-                                }
-                            }
-                        }
-                    },
-                    500: {
-                        description: "Erro interno no servidor",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    $ref: "#/components/schemas/InternalServerErrorResponse"
-                                }
-                            }
-                        }
+                    "404": {
+                        description: "Ambiente não encontrado"
                     }
                 }
             }
         },
-
         "/leituras": {
             get: {
-                tags: ["Leituras"],
+                tags: [
+                    "Leituras"
+                ],
                 summary: "Listar leituras",
                 security: [
                     {
@@ -727,7 +887,7 @@ const documentacao = {
                     }
                 ],
                 responses: {
-                    200: {
+                    "200": {
                         description: "Dados obtidos com sucesso",
                         content: {
                             "application/json": {
@@ -740,17 +900,7 @@ const documentacao = {
                             }
                         }
                     },
-                    201: {
-                        description: "Usuário cadastrado com sucesso!",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    $ref: "#/components/schemas/SucessoResponse"
-                                }
-                            }
-                        }
-                    },
-                    400: {
+                    "400": {
                         description: "Requisição inválida",
                         content: {
                             "application/json": {
@@ -760,9 +910,8 @@ const documentacao = {
                             }
                         }
                     },
-
-                    401: {
-                        description: "Token inválido ou não informad    o",
+                    "401": {
+                        description: "Token inválido ou não informado",
                         content: {
                             "application/json": {
                                 schema: {
@@ -771,8 +920,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    404: {
+                    "404": {
                         description: "Nenhuma leitura encontrada",
                         content: {
                             "application/json": {
@@ -782,8 +930,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    500: {
+                    "500": {
                         description: "Erro interno no servidor",
                         content: {
                             "application/json": {
@@ -795,9 +942,10 @@ const documentacao = {
                     }
                 }
             },
-
             post: {
-                tags: ["Leituras"],
+                tags: [
+                    "Leituras"
+                ],
                 summary: "Cadastrar leitura",
                 security: [
                     {
@@ -815,21 +963,8 @@ const documentacao = {
                     }
                 },
                 responses: {
-                    200: {
-                        description: "Dados obtidos com sucesso",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    type: "array",
-                                    items: {
-                                        $ref: "#/components/schemas/Listar_Leitura"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    201: {
-                        description: "Usuário cadastrado com sucesso!",
+                    "201": {
+                        description: "Leitura cadastrada com sucesso",
                         content: {
                             "application/json": {
                                 schema: {
@@ -838,8 +973,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    400: {
+                    "400": {
                         description: "Dados inválidos",
                         content: {
                             "application/json": {
@@ -849,8 +983,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    401: {
+                    "401": {
                         description: "Token inválido ou não informado",
                         content: {
                             "application/json": {
@@ -860,8 +993,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    404: {
+                    "404": {
                         description: "ID do ambiente não encontrado",
                         content: {
                             "application/json": {
@@ -871,8 +1003,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    500: {
+                    "500": {
                         description: "Erro interno no servidor",
                         content: {
                             "application/json": {
@@ -885,11 +1016,12 @@ const documentacao = {
                 }
             }
         },
-
         "/leituras/{id_leitura}": {
             put: {
-                tags: ["Leituras"],
-                summary: "Atualizar leitura",
+                tags: [
+                    "Leituras"
+                ],
+                summary: "Atualizar leitura (somente admin)",
                 security: [
                     {
                         bearerAuth: []
@@ -918,21 +1050,8 @@ const documentacao = {
                     }
                 },
                 responses: {
-                    200: {
-                        description: "Dados obtidos com sucesso",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    type: "array",
-                                    items: {
-                                        $ref: "#/components/schemas/Listar_Leitura"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    201: {
-                        description: "Usuário cadastrado com sucesso!",
+                    "200": {
+                        description: "Leitura atualizada com sucesso",
                         content: {
                             "application/json": {
                                 schema: {
@@ -941,7 +1060,7 @@ const documentacao = {
                             }
                         }
                     },
-                    400: {
+                    "400": {
                         description: "Dados inválidos",
                         content: {
                             "application/json": {
@@ -951,8 +1070,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    401: {
+                    "401": {
                         description: "Token inválido ou não informado",
                         content: {
                             "application/json": {
@@ -962,8 +1080,17 @@ const documentacao = {
                             }
                         }
                     },
-
-                    404: {
+                    "403": {
+                        description: "Acesso permitido somente para administradores",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/ForbiddenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
                         description: "Leitura não encontrada",
                         content: {
                             "application/json": {
@@ -973,8 +1100,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    500: {
+                    "500": {
                         description: "Erro interno no servidor",
                         content: {
                             "application/json": {
@@ -986,10 +1112,11 @@ const documentacao = {
                     }
                 }
             },
-
             delete: {
-                tags: ["Leituras"],
-                summary: "Excluir leitura",
+                tags: [
+                    "Leituras"
+                ],
+                summary: "Excluir leitura (somente admin)",
                 security: [
                     {
                         bearerAuth: []
@@ -1007,21 +1134,8 @@ const documentacao = {
                     }
                 ],
                 responses: {
-                    200: {
-                        description: "Dados obtidos com sucesso",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    type: "array",
-                                    items: {
-                                        $ref: "#/components/schemas/Listar_Leitura"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    201: {
-                        description: "Usuário cadastrado com sucesso!",
+                    "200": {
+                        description: "Leitura excluída com sucesso",
                         content: {
                             "application/json": {
                                 schema: {
@@ -1030,7 +1144,7 @@ const documentacao = {
                             }
                         }
                     },
-                    400: {
+                    "400": {
                         description: "Requisição inválida",
                         content: {
                             "application/json": {
@@ -1040,8 +1154,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    401: {
+                    "401": {
                         description: "Token inválido ou não informado",
                         content: {
                             "application/json": {
@@ -1051,8 +1164,17 @@ const documentacao = {
                             }
                         }
                     },
-
-                    404: {
+                    "403": {
+                        description: "Acesso permitido somente para administradores",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/ForbiddenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
                         description: "Leitura não encontrada",
                         content: {
                             "application/json": {
@@ -1062,8 +1184,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    500: {
+                    "500": {
                         description: "Erro interno no servidor",
                         content: {
                             "application/json": {
@@ -1076,10 +1197,11 @@ const documentacao = {
                 }
             }
         },
-
         "/leituras/filtro": {
             get: {
-                tags: ["Leituras"],
+                tags: [
+                    "Leituras"
+                ],
                 summary: "Filtrar leituras",
                 security: [
                     {
@@ -1155,7 +1277,7 @@ const documentacao = {
                     }
                 ],
                 responses: {
-                    200: {
+                    "200": {
                         description: "Leituras filtradas com sucesso",
                         content: {
                             "application/json": {
@@ -1168,18 +1290,8 @@ const documentacao = {
                             }
                         }
                     },
-                    201: {
-                        description: "Usuário cadastrado com sucesso!",
-                        content: {
-                            "application/json": {
-                                schema: {
-                                    $ref: "#/components/schemas/SucessoResponse"
-                                }
-                            }
-                        }
-                    },
-                    400: {
-                        description: "Requisição inválida",
+                    "400": {
+                        description: "Parâmetros inválidos",
                         content: {
                             "application/json": {
                                 schema: {
@@ -1188,8 +1300,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    401: {
+                    "401": {
                         description: "Token inválido ou não informado",
                         content: {
                             "application/json": {
@@ -1199,8 +1310,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    404: {
+                    "404": {
                         description: "Nenhuma leitura encontrada",
                         content: {
                             "application/json": {
@@ -1210,8 +1320,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    500: {
+                    "500": {
                         description: "Erro interno no servidor",
                         content: {
                             "application/json": {
@@ -1224,10 +1333,11 @@ const documentacao = {
                 }
             }
         },
-
         "/leituras/media": {
             get: {
-                tags: ["Leituras"],
+                tags: [
+                    "Leituras"
+                ],
                 summary: "Média das leituras por ambiente",
                 description: "Calcula média de temperatura e umidade agrupadas por ambiente",
                 security: [
@@ -1236,7 +1346,7 @@ const documentacao = {
                     }
                 ],
                 responses: {
-                    200: {
+                    "200": {
                         description: "Médias calculadas com sucesso",
                         content: {
                             "application/json": {
@@ -1249,8 +1359,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    400: {
+                    "400": {
                         description: "Requisição inválida",
                         content: {
                             "application/json": {
@@ -1260,8 +1369,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    401: {
+                    "401": {
                         description: "Token inválido ou não informado",
                         content: {
                             "application/json": {
@@ -1271,8 +1379,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    404: {
+                    "404": {
                         description: "Nenhuma leitura encontrada para cálculo",
                         content: {
                             "application/json": {
@@ -1282,8 +1389,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    500: {
+                    "500": {
                         description: "Erro interno no servidor",
                         content: {
                             "application/json": {
@@ -1296,10 +1402,11 @@ const documentacao = {
                 }
             }
         },
-
         "/leituras/recentes": {
             get: {
-                tags: ["Leituras"],
+                tags: [
+                    "Leituras"
+                ],
                 summary: "Últimas leituras",
                 description: "Retorna as 10 leituras mais recentes",
                 security: [
@@ -1308,7 +1415,7 @@ const documentacao = {
                     }
                 ],
                 responses: {
-                    200: {
+                    "200": {
                         description: "Leituras obtidas com sucesso",
                         content: {
                             "application/json": {
@@ -1321,8 +1428,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    400: {
+                    "400": {
                         description: "Requisição inválida",
                         content: {
                             "application/json": {
@@ -1332,8 +1438,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    401: {
+                    "401": {
                         description: "Token inválido ou não informado",
                         content: {
                             "application/json": {
@@ -1343,8 +1448,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    404: {
+                    "404": {
                         description: "Nenhuma leitura recente encontrada",
                         content: {
                             "application/json": {
@@ -1354,8 +1458,7 @@ const documentacao = {
                             }
                         }
                     },
-
-                    500: {
+                    "500": {
                         description: "Erro interno no servidor",
                         content: {
                             "application/json": {
@@ -1372,30 +1475,58 @@ const documentacao = {
     components: {
         securitySchemes: {
             bearerAuth: {
-                type: 'http',
-                scheme: 'bearer',
-                bearerFormat: 'JWT',
-                description: 'Insira o token JWT obtido no login para autenticação'
+                type: "http",
+                scheme: "bearer",
+                bearerFormat: "JWT",
+                description: "Insira o token JWT obtido no login para autenticação"
             }
         },
         schemas: {
             Listar_Usuarios: {
-                type: 'object',
+                type: "object",
                 properties: {
-                    id_usuario: { type: "integer", example: 1 },
-                    nome: { type: "string", example: "Isac" },
-                    email: { type: "string", example: "isac@gmail.com" }
+                    id_usuario: {
+                        type: "integer",
+                        example: 1
+                    },
+                    nome: {
+                        type: "string",
+                        example: "Isac"
+                    },
+                    email: {
+                        type: "string",
+                        example: "isac@gmail.com"
+                    },
+                    role: {
+                        type: "string",
+                        enum: [
+                            "admin",
+                            "usuario"
+                        ],
+                        example: "usuario"
+                    }
                 }
             },
-
             Cadastrar_Usuario: {
-                type: 'object',
-                required: ['nome', 'email', 'senha'],
+                type: "object",
+                required: [
+                    "nome",
+                    "email",
+                    "senha"
+                ],
                 properties: {
-                    nome: { type: "string", example: "Isac" },
-                    email: { type: "string", example: "isac@gmail.com" },
-                    senha: { type: "string", example: "123456" },
-
+                    nome: {
+                        type: "string",
+                        example: "Isac"
+                    },
+                    email: {
+                        type: "string",
+                        example: "isac@gmail.com"
+                    },
+                    senha: {
+                        type: "string",
+                        example: "123456"
+                    }
                 }
             },
             AmbienteJaCadastrado: {
@@ -1408,41 +1539,83 @@ const documentacao = {
                 }
             },
             Atualizar_Usuario: {
-                type: 'object',
+                type: "object",
                 properties: {
-                    nome: { type: "string", example: "Isac" },
-                    email: { type: "string", example: "isac@gmail.com" },
-                    senha: { type: "string", example: "123456" },
-
+                    nome: {
+                        type: "string",
+                        example: "Isac"
+                    },
+                    email: {
+                        type: "string",
+                        example: "isac@gmail.com"
+                    },
+                    senha: {
+                        type: "string",
+                        example: "123456"
+                    }
                 }
             },
-
             Listar_Ambiente: {
-                type: 'object',
+                type: "object",
                 properties: {
-                    id_ambiente: { type: "integer", example: 1 },
-                    sala: { type: "string", example: "Produção" },
-                    temperatura_min: { type: "number", example: 18.0 },
-                    temperatura_max: { type: "number", example: 25.0 }
+                    id_ambiente: {
+                        type: "integer",
+                        example: 1
+                    },
+                    sala: {
+                        type: "string",
+                        example: "Produção"
+                    },
+                    temperatura_min: {
+                        type: "number",
+                        example: 18
+                    },
+                    temperatura_max: {
+                        type: "number",
+                        example: 25
+                    },
+                    ativo: {
+                        type: "boolean",
+                        example: true
+                    }
                 }
             },
-
             Cadastrar_Ambiente: {
-                type: 'object',
+                type: "object",
                 properties: {
-                    sala: { type: "string", example: "Produção" },
-                    temperatura_min: { type: "number", example: 18.0 },
-                    temperatura_max: { type: "number", example: 25.0 }
+                    sala: {
+                        type: "string",
+                        example: "Produção"
+                    },
+                    temperatura_min: {
+                        type: "number",
+                        example: 18
+                    },
+                    temperatura_max: {
+                        type: "number",
+                        example: 25
+                    }
                 }
             },
-
             Listar_Leitura: {
-                type: 'object',
+                type: "object",
                 properties: {
-                    id_leitura: { type: "integer", example: 1 },
-                    id_ambiente: { type: "integer", example: 1 },
-                    temperatura: { type: "number", example: 24.5 },
-                    umidade: { type: "number", example: 60.0 },
+                    id_leitura: {
+                        type: "integer",
+                        example: 1
+                    },
+                    id_ambiente: {
+                        type: "integer",
+                        example: 1
+                    },
+                    temperatura: {
+                        type: "number",
+                        example: 24.5
+                    },
+                    umidade: {
+                        type: "number",
+                        example: 60
+                    },
                     data_hora: {
                         type: "string",
                         format: "date-time",
@@ -1450,10 +1623,13 @@ const documentacao = {
                     }
                 }
             },
-
             Cadastrar_Leitura: {
-                type: 'object',
-                required: ['id_ambiente', 'temperatura', 'umidade'],
+                type: "object",
+                required: [
+                    "id_ambiente",
+                    "temperatura",
+                    "umidade"
+                ],
                 properties: {
                     id_ambiente: {
                         type: "integer",
@@ -1465,22 +1641,24 @@ const documentacao = {
                     },
                     umidade: {
                         type: "number",
-                        example: 60.0
+                        example: 60
                     }
                 }
             },
-
             Login_Usuario: {
-                type: 'object',
-                required: ['email', 'senha'],
+                type: "object",
+                required: [
+                    "email",
+                    "senha"
+                ],
                 properties: {
                     email: {
-                        type: 'string',
-                        example: 'isac@gmail.com'
+                        type: "string",
+                        example: "isac@gmail.com"
                     },
                     senha: {
-                        type: 'string',
-                        example: '123456'
+                        type: "string",
+                        example: "123456"
                     }
                 }
             },
@@ -1493,7 +1671,6 @@ const documentacao = {
                     }
                 }
             },
-
             BadRequestResponse: {
                 type: "object",
                 properties: {
@@ -1503,7 +1680,6 @@ const documentacao = {
                     }
                 }
             },
-
             UnauthorizedResponse: {
                 type: "object",
                 properties: {
@@ -1513,7 +1689,15 @@ const documentacao = {
                     }
                 }
             },
-
+            ForbiddenResponse: {
+                type: "object",
+                properties: {
+                    message: {
+                        type: "string",
+                        example: "Acesso permitido somente para administradores"
+                    }
+                }
+            },
             NotFoundResponse: {
                 type: "object",
                 properties: {
@@ -1541,7 +1725,6 @@ const documentacao = {
                     }
                 }
             },
-
             InternalServerErrorResponse: {
                 type: "object",
                 properties: {
@@ -1577,7 +1760,6 @@ const documentacao = {
                     }
                 }
             },
-
             EmailJaCadastrado: {
                 type: "object",
                 properties: {
@@ -1588,36 +1770,144 @@ const documentacao = {
                 }
             },
             Resposta_Login: {
-                type: 'object',
+                type: "object",
                 properties: {
                     message: {
-                        type: 'string',
-                        example: 'Login realizado com sucesso'
+                        type: "string",
+                        example: "Login realizado com sucesso"
                     },
                     token: {
-                        type: 'string',
-                        example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+                        type: "string",
+                        example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
                     },
                     usuario: {
-                        type: 'object',
+                        type: "object",
                         properties: {
                             id_usuario: {
-                                type: 'integer',
+                                type: "integer",
                                 example: 1
                             },
                             nome: {
-                                type: 'string',
-                                example: 'Isac'
+                                type: "string",
+                                example: "Isac"
                             },
                             email: {
-                                type: 'string',
-                                example: 'isac@gmail.com'
+                                type: "string",
+                                example: "isac@gmail.com"
+                            },
+                            role: {
+                                type: "string",
+                                enum: [
+                                    "admin",
+                                    "usuario"
+                                ],
+                                example: "usuario"
                             }
                         }
                     }
                 }
             },
+            UsuarioNaoEncontrado: {
+                type: "object",
+                properties: {
+                    message: {
+                        type: "string",
+                        example: "Usuário não encontrado"
+                    }
+                }
+            },
+            UsuarioAtualizado: {
+                type: "object",
+                properties: {
+                    message: {
+                        type: "string",
+                        example: "Usuário atualizado com sucesso"
+                    }
+                }
+            },
+            UsuarioExcluido: {
+                type: "object",
+                properties: {
+                    message: {
+                        type: "string",
+                        example: "Usuário excluído com sucesso"
+                    }
+                }
+            },
+            AmbienteCadastrado: {
+                type: "object",
+                properties: {
+                    message: {
+                        type: "string",
+                        example: "Ambiente cadastrado com sucesso"
+                    }
+                }
+            },
+            LeituraCadastrada: {
+                type: "object",
+                properties: {
+                    message: {
+                        type: "string",
+                        example: "Leitura cadastrada com sucesso"
+                    }
+                }
+            },
+            LeituraAtualizada: {
+                type: "object",
+                properties: {
+                    message: {
+                        type: "string",
+                        example: "Leitura atualizada com sucesso"
+                    }
+                }
+            },
+            LeituraExcluida: {
+                type: "object",
+                properties: {
+                    message: {
+                        type: "string",
+                        example: "Leitura excluída com sucesso"
+                    }
+                }
+            },
+            AmbienteAtualizado: {
+                type: "object",
+                properties: {
+                    message: {
+                        type: "string",
+                        example: "Ambiente atualizado com sucesso"
+                    }
+                }
+            },
+            AmbienteExcluido: {
+                type: "object",
+                properties: {
+                    message: {
+                        type: "string",
+                        example: "Ambiente excluído com sucesso"
+                    }
+                }
+            },
+            Listar_Quantidade_Usuarios: {
+                type: "object",
+                properties: {
+                    quantidade: {
+                        type: "integer",
+                        example: 10
+                    }
+                }
+            },
+            Promover_Usuario: {
+                type: "object",
+                properties: {
+                    message: {
+                        type: "string",
+                        example: "Usuário promovido a administrador com sucesso"
+                    }
+                }
+            }
         }
     }
-}
-export default documentacao
+};
+
+export default documentacao;

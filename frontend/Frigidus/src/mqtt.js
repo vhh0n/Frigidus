@@ -20,6 +20,7 @@ const TOPICOS = [
 ];
 let cliente = null;
 const listeners = {};
+const ultimasMensagens = {};
 const statusListeners = new Set();
 let statusAtual = 'conectando';
 function notificarStatus(status) {
@@ -55,6 +56,7 @@ export function conectarMqtt() {
     });
     cliente.on('message', (topic, payload) => {
         const texto = payload.toString();
+        ultimasMensagens[topic] = texto;
         console.log('MQTT recebido:', topic, texto);
         listeners[topic]?.forEach((cb) => cb(texto));
     });
@@ -70,6 +72,9 @@ export function onMessage(topic, callback) {
         listeners[topic] = new Set();
     }
     listeners[topic].add(callback);
+    if (ultimasMensagens[topic] !== undefined) {
+        callback(ultimasMensagens[topic]);
+    }
     return () => listeners[topic].delete(callback);
 }
 export function onStatus(callback) {

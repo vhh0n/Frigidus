@@ -42,26 +42,54 @@ const formatar = (data) =>
 
 const rotulo = (l, i) => (l.data ? formatar(l.data) : `#${i + 1}`);
 
-export function prepararGraficos(ambientesBrutos = [], leiturasBrutas = [], filtro = "todos") {
+export function prepararGraficos(
+  ambientesBrutos = [],
+  leiturasBrutas = [],
+  filtro = "todos",
+  amostrasAoVivo = []
+) {
   const ambientes = ambientesBrutos.map(normalizarAmbiente);
   const achar = (id) => ambientes.find((a) => a.id === id);
 
-  const leituras = leiturasBrutas.map(normalizarLeitura).filter((l) => l.temperatura !== null);
-  if (leituras.length && leituras.every((l) => l.data)) leituras.sort((a, b) => a.data - b.data);
+  const historico = leiturasBrutas.map(normalizarLeitura).filter((l) => l.temperatura !== null);
+  if (historico.length && historico.every((l) => l.data)) historico.sort((a, b) => a.data - b.data);
+  const leiturasMqtt = amostrasAoVivo
+    .map((amostra) => ({
+      ambienteId: "",
+      temperatura: num(amostra.temperatura),
+      umidade: num(amostra.umidade),
+      data: amostra.data ? new Date(amostra.data) : new Date(),
+    }))
+    .filter((l) => l.temperatura !== null || l.umidade !== null);
+  const leituras = [...historico, ...leiturasMqtt].sort(
+    (a, b) => (a.data?.getTime() ?? 0) - (b.data?.getTime() ?? 0)
+  );
+  const temperaturaMqtt = [...leiturasMqtt].reverse().find((l) => l.temperatura !== null)?.temperatura ?? null;
 
   // Linha do tempo (últimas 20 leituras, do ambiente escolhido ou de todos)
   const selecionado = filtro !== "todos" ? achar(filtro) : null;
-  const daSerie = (selecionado ? leituras.filter((l) => l.ambienteId === selecionado.id) : leituras).slice(-20);
+  const leiturasDaSerie = selecionado
+    ? historico.filter((l) => l.ambienteId === selecionado.id)
+    : leituras;
+  const daSerie = leiturasDaSerie.slice(-20);
   const serie = daSerie.map((l, i) => ({ hora: rotulo(l, i), temperatura: l.temperatura, umidade: l.umidade }));
 
   // Última leitura de cada ambiente
   const ultimas = ambientes
-    .map((a) => ({ a, ult: [...leituras].reverse().find((l) => l.ambienteId === a.id) }))
+    .map((a) => ({ a, ult: [...historico].reverse().find((l) => l.ambienteId === a.id) }))
     .filter((x) => x.ult);
 
   const porAmbiente = ultimas.map(({ a, ult }) => ({
     nome: a.nome, temperatura: ult.temperatura, min: a.min, max: a.max,
   }));
+  if (temperaturaMqtt !== null && filtro === "todos") {
+    porAmbiente.push({
+      nome: "Sensor MQTT",
+      temperatura: temperaturaMqtt,
+      min: null,
+      max: null,
+    });
+  }
 
   // Alertas: ambientes cuja última leitura está fora do limite cadastrado
   const alertas = ultimas
@@ -76,7 +104,7 @@ export function prepararGraficos(ambientesBrutos = [], leiturasBrutas = [], filt
     }));
 
   // Medidor: última leitura geral e o limite do ambiente dela
-  const ultimaLeitura = leituras[leituras.length - 1];
+  const ultimaLeitura = [...leituras].reverse().find((l) => l.temperatura !== null);
   const ambUltima = ultimaLeitura ? achar(ultimaLeitura.ambienteId) : null;
   const valor = ultimaLeitura?.temperatura ?? null;
   const ref = [valor, ambUltima?.min, ambUltima?.max].filter((v) => v != null);
@@ -89,7 +117,7 @@ export function prepararGraficos(ambientesBrutos = [], leiturasBrutas = [], filt
     serie,
     porAmbiente,
     alertas,
-    temLeituras: leituras.length > 0,
+    temLeituras: historico.length > 0,
     limitesSerie: { min: selecionado?.min ?? null, max: selecionado?.max ?? null },
     medidor: { valor, min: ambUltima?.min ?? null, max: ambUltima?.max ?? null, escala },
   };

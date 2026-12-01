@@ -1,10 +1,7 @@
 import { Router } from "express";
 import { BD } from "../../db.js";
-import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import { autenticarToken } from "../middleware/autenticacao.js";
 
-const SECRET_KEY = 'sua_chave_secreta';
 const router = Router();
 
 

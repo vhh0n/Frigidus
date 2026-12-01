@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { BD } from "../../db.js";
-import { autenticarToken } from "../middleware/autenticacao.js";
+import { autenticarToken, apenasAdmin } from "../middleware/autenticacao.js";
 
 const router = Router();
 
@@ -8,9 +8,32 @@ const router = Router();
 // ========================
 // LISTAR AMBIENTES
 // ========================
+router.get('/ambientes/admin', autenticarToken, apenasAdmin, async (req, res) => {
+    try {
+        const ambientes = await BD.query(
+            'SELECT * FROM ambientes ORDER BY ativo DESC, id_ambiente'
+        );
+
+        if (ambientes.rows.length === 0) {
+            return res.status(404).json({
+                message: 'Nenhum ambiente encontrado'
+            });
+        }
+
+        return res.status(200).json(ambientes.rows);
+    } catch (error) {
+        console.error(error.message);
+        return res.status(500).json({
+            message: 'Erro interno do servidor'
+        });
+    }
+});
+
 router.get('/ambientes', autenticarToken, async (req, res) => {
     try {
-        const ambientes = await BD.query('SELECT * FROM ambientes');
+        const ambientes = await BD.query(
+            'SELECT * FROM ambientes WHERE ativo = TRUE ORDER BY id_ambiente'
+        );
 
         if (ambientes.rows.length === 0) {
             return res.status(404).json({
@@ -32,7 +55,7 @@ router.get('/ambientes', autenticarToken, async (req, res) => {
 // ========================
 // CADASTRAR AMBIENTE
 // ========================
-router.post('/ambientes', autenticarToken, async (req, res) => {
+router.post('/ambientes', autenticarToken, apenasAdmin, async (req, res) => {
     const { sala, temperatura_min, temperatura_max } = req.body;
 
     const camposFaltando = [];
@@ -83,7 +106,7 @@ router.post('/ambientes', autenticarToken, async (req, res) => {
 // ========================
 // ATUALIZAR AMBIENTE
 // ========================
-router.put('/ambientes/:id_ambiente', autenticarToken, async (req, res) => {
+router.put('/ambientes/:id_ambiente', autenticarToken, apenasAdmin, async (req, res) => {
     const { id_ambiente } = req.params;
     const { sala, temperatura_min, temperatura_max } = req.body;
 
@@ -147,15 +170,22 @@ router.put('/ambientes/:id_ambiente', autenticarToken, async (req, res) => {
 
 
 // ========================
-// DELETAR AMBIENTE
+// ATIVAR OU DESATIVAR AMBIENTE
 // ========================
-router.delete('/ambientes/:id_ambiente', autenticarToken, async (req, res) => {
+router.patch('/ambientes/:id_ambiente/status', autenticarToken, apenasAdmin, async (req, res) => {
     const { id_ambiente } = req.params;
+    const { ativo } = req.body;
+
+    if (typeof ativo !== 'boolean') {
+        return res.status(400).json({
+            message: 'O campo ativo deve ser booleano'
+        });
+    }
 
     try {
         const resultado = await BD.query(
-            'DELETE FROM ambientes WHERE id_ambiente = $1 RETURNING *',
-            [id_ambiente]
+            'UPDATE ambientes SET ativo = $1 WHERE id_ambiente = $2 RETURNING *',
+            [ativo, id_ambiente]
         );
 
         if (resultado.rows.length === 0) {
@@ -165,19 +195,12 @@ router.delete('/ambientes/:id_ambiente', autenticarToken, async (req, res) => {
         }
 
         return res.status(200).json({
-            message: 'Ambiente removido com sucesso',
+            message: `Ambiente ${ativo ? 'ativado' : 'desativado'} com sucesso`,
             ambiente: resultado.rows[0]
         });
 
     } catch (error) {
-
-        if (error.code === '23503') {
-            return res.status(400).json({
-                message: 'Existem leituras vinculadas a este ambiente'
-            });
-        }
-
-        console.error('Erro ao deletar ambiente:', error);
+        console.error('Erro ao alterar status do ambiente:', error);
 
         return res.status(500).json({
             message: 'Erro interno do servidor'

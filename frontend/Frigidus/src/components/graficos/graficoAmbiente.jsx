@@ -30,7 +30,7 @@ export default function GraficoAmbientes({ dados = [], titulo = "Temperatura por
     <section className="grafico-card">
       <header className="grafico-cabecalho">
         <h3 className="grafico-titulo">{titulo}</h3>
-        <p className="grafico-sub">Última leitura de cada ambiente</p>
+        <p className="grafico-sub">Última leitura por ambiente e sensor MQTT</p>
       </header>
 
       {dados.length === 0 ? (

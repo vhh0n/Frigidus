@@ -13,7 +13,8 @@ import {
     MdErrorOutline,
     MdCheckCircle,
     MdWifi,
-    MdWifiOff
+    MdWifiOff,
+    MdLightbulb
 } from 'react-icons/md';
 
 import { apiRequest } from '../services/api';
@@ -24,9 +25,9 @@ import {
     onMessage,
     onStatus,
     estaConectado,
-    TOPICO_TEMPERATURA,
-    TOPICO_UMIDADE,
-    TOPICO_NIVEL_BOIA
+    TOPICO_FRIGIDUS_TEMPERATURA,
+    TOPICO_FRIGIDUS_UMIDADE,
+    TOPICO_ESTADO_LED
 } from '../mqtt';
 
 import GraficoTemperatura from '../components/graficos/graficoTemperatura';
@@ -56,27 +57,45 @@ export default function Principal() {
     );
     const [tempAoVivo, setTempAoVivo] = useState(null);
     const [umidAoVivo, setUmidAoVivo] = useState(null);
-    const [nivelAoVivo, setNivelAoVivo] = useState(null);
+    const [estadoLedAoVivo, setEstadoLedAoVivo] = useState(null);
+    const [leiturasAoVivo, setLeiturasAoVivo] = useState([]);
+    const valoresMqttRef = useRef({ temperatura: null, umidade: null });
 
     const fotoInputRef = useRef(null);
 
     const graficos = useMemo(
-        () => prepararGraficos(ambientes, leituras, ambienteFiltro),
-        [ambientes, leituras, ambienteFiltro]
+        () => prepararGraficos(ambientes, leituras, ambienteFiltro, leiturasAoVivo),
+        [ambientes, leituras, ambienteFiltro, leiturasAoVivo]
     );
 
     // Assina os tópicos MQTT e cancela ao sair da tela
     useEffect(() => {
         const converter = (valor) => {
+            if (String(valor).trim() === '') return null;
             const numero = Number(valor);
-            return Number.isNaN(numero) ? null : numero;
+            return Number.isFinite(numero) ? numero : null;
+        };
+        const atualizarSensor = (campo, valor) => {
+            const numero = converter(valor);
+            valoresMqttRef.current = {
+                ...valoresMqttRef.current,
+                [campo]: numero
+            };
+            const data = new Date();
+
+            if (campo === 'temperatura') setTempAoVivo(numero);
+            if (campo === 'umidade') setUmidAoVivo(numero);
+            setLeiturasAoVivo((atuais) => [
+                ...atuais,
+                { ...valoresMqttRef.current, data }
+            ].slice(-20));
         };
 
         const cancelar = [
             onStatus(setMqttStatus),
-            onMessage(TOPICO_TEMPERATURA, (v) => setTempAoVivo(converter(v))),
-            onMessage(TOPICO_UMIDADE, (v) => setUmidAoVivo(converter(v))),
-            onMessage(TOPICO_NIVEL_BOIA, (v) => setNivelAoVivo(v))
+            onMessage(TOPICO_FRIGIDUS_TEMPERATURA, (v) => atualizarSensor('temperatura', v)),
+            onMessage(TOPICO_FRIGIDUS_UMIDADE, (v) => atualizarSensor('umidade', v)),
+            onMessage(TOPICO_ESTADO_LED, setEstadoLedAoVivo)
         ];
 
         return () => cancelar.forEach((fn) => fn());
@@ -232,7 +251,7 @@ export default function Principal() {
             ? leituras[leituras.length - 1]
             : null;
 
-    // Valor ao vivo (MQTT) tem prioridade; se não houver, usa o da API
+    // O sensor MQTT é global e não informa o id do ambiente.
     const temperaturaExibida =
         tempAoVivo ?? ultimaLeitura?.temperatura ?? null;
 
@@ -733,17 +752,17 @@ export default function Principal() {
                             </div>
                         )}
 
-                        {nivelAoVivo != null && (
+                        {estadoLedAoVivo != null && (
                             <div style={estilos.cardResumo}>
                                 <div style={estilos.iconeResumo}>
-                                    <MdSensors />
+                                    <MdLightbulb />
                                 </div>
                                 <p style={estilos.rotuloResumo}>
-                                    Nível (boia)
+                                    LED do Arduino
                                     <span style={estilos.aoVivo}>● ao vivo</span>
                                 </p>
                                 <p style={estilos.valorResumo}>
-                                    {nivelAoVivo}
+                                    {estadoLedAoVivo}
                                 </p>
                             </div>
                         )}
@@ -779,11 +798,15 @@ export default function Principal() {
                         />
 
                         <MedidorTemperatura
-                            valor={graficos.medidor.valor}
-                            limiteMin={graficos.medidor.min}
-                            limiteMax={graficos.medidor.max}
-                            escalaMin={graficos.medidor.escala.min}
-                            escalaMax={graficos.medidor.escala.max}
+                            valor={tempAoVivo ?? graficos.medidor.valor}
+                            limiteMin={tempAoVivo == null ? graficos.medidor.min : null}
+                            limiteMax={tempAoVivo == null ? graficos.medidor.max : null}
+                            escalaMin={tempAoVivo == null
+                                ? graficos.medidor.escala.min
+                                : Math.min(graficos.medidor.escala.min, Math.floor(tempAoVivo - 10))}
+                            escalaMax={tempAoVivo == null
+                                ? graficos.medidor.escala.max
+                                : Math.max(graficos.medidor.escala.max, Math.ceil(tempAoVivo + 10))}
                         />
 
                         <GraficoUmidade dados={graficos.serie} />
